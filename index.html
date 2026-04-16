@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>播客文案生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            color: #1a1a1a;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .file-input-wrapper:hover {
+            border-color: #4a90d9;
+            background: #f8fbff;
+        }
+        
+        .file-input-wrapper.has-file {
+            border-color: #4caf50;
+            background: #f6fff6;
+        }
+        
+        input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .file-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        
+        .file-text {
+            color: #666;
+        }
+        
+        .file-name {
+            color: #4caf50;
+            font-weight: 500;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .radio-item {
+            flex: 1;
+            padding: 16px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .radio-item:hover {
+            border-color: #4a90d9;
+        }
+        
+        .radio-item.selected {
+            border-color: #4a90d9;
+            background: #f0f7ff;
+        }
+        
+        .radio-item .icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .radio-item .title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .radio-item .desc {
+            font-size: 13px;
+            color: #888;
+        }
+        
+        button {
+            width: 100%;
+            padding: 16px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            background: #4a90d9;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #3a7bc8;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4a90d9;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 24px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .result.show {
+            display: block;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .result-title {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .copy-btn {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        
+        .result-content {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+            white-space: pre-wrap;
+            font-size: 15px;
+            line-height: 1.8;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .copy-success {
+            color: #4caf50;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ 播客文案生成器</h1>
+        <p class="subtitle">上传逐字稿，自动生成公众号推送文案</p>
+        
+        <div class="section">
+            <label>1. 上传逐字稿</label>
+            <div class="file-input-wrapper" id="dropZone">
+                <input type="file" id="fileInput" accept=".txt,.md">
+                <div class="file-icon">📄</div>
+                <div class="file-text" id="fileText">
+                    点击或拖拽上传文件<br>
+                    <small>支持 .txt、.md 格式</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <label>2. 选择节目类型</label>
+            <div class="radio-group">
+                <div class="radio-item selected" data-type="trio">
+                    <div class="icon">👥</div>
+                    <div class="title">三人闲谈</div>
+                    <div class="desc">悬疑开场 + 故事张力</div>
+                </div>
+                <div class="radio-item" data-type="duo">
+                    <div class="icon">👫</div>
+                    <div class="title">双人对话</div>
+                    <div class="desc">细节切入 + 情感共鸣</div>
+                </div>
+            </div>
+        </div>
+        
+        <button id="generateBtn" disabled>🚀 生成文案</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在分析内容并生成文案...</p>
+            <p style="color: #888; font-size: 14px; margin-top: 8px;">大约需要 10-20 秒</p>
+        </div>
+        
+        <div class="result" id="result">
+            <div class="result-header">
+                <span class="result-title">✨ 生成的文案</span>
+                <div>
+                    <span class="copy-success" id="copySuccess" style="display: none;">已复制！</span>
+                    <button class="copy-btn" id="copyBtn">📋 复制全文</button>
+                </div>
+            </div>
+            <div class="result-content" id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let episodeType = 'trio';
+        
+        // 文件上传
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const fileText = document.getElementById('fileText');
+        const generateBtn = document.getElementById('generateBtn');
+        
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#4a90d9';
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            if (!selectedFile) {
+                dropZone.style.borderColor = '#ddd';
+            }
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file && (file.name.endsWith('.txt') || file.name.endsWith('.md'))) {
+                handleFile(file);
+            }
+        });
+        
+        function handleFile(file) {
+            selectedFile = file;
+            dropZone.classList.add('has-file');
+            fileText.innerHTML = `<span class="file-name">✓ ${file.name}</span><br><small>点击更换文件</small>`;
+            generateBtn.disabled = false;
+        }
+        
+        // 类型选择
+        document.querySelectorAll('.radio-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.radio-item').forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+                episodeType = item.dataset.type;
+            });
+        });
+        
+        // 生成文案
+        generateBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            generateBtn.disabled = true;
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            
+            try {
+                const text = await selectedFile.text();
+                const article = await generateArticle(text, episodeType);
+                
+                document.getElementById('resultContent').textContent = article;
+                document.getElementById('result').classList.add('show');
+            } catch (err) {
+                alert('生成失败：' + err.message);
+            } finally {
+                generateBtn.disabled = false;
+                document.getElementById('loading').classList.remove('show');
+            }
+        });
+        
+        // 复制功能
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const content = document.getElementById('resultContent').textContent;
+            navigator.clipboard.writeText(content).then(() => {
+                const success = document.getElementById('copySuccess');
+                success.style.display = 'inline';
+                setTimeout(() => success.style.display = 'none', 2000);
+            });
+        });
+        
+        // 核心：生成文案
+        async function generateArticle(text, type) {
+            // 1. 提取对话片段
+            const snippets = extractSnippets(text);
+            
+            // 2. 识别说话人
+            const speakers = [...new Set(snippets.map(s => s.speaker))];
+            
+            // 3. 提取话题
+            const topics = extractTopics(text);
+            
+            // 4. 构建提示词
+            const prompt = buildPrompt(speakers, topics, snippets, type);
+            
+            // 5. 调用AI生成
+            return await callAI(prompt);
+        }
+        
+        function extractSnippets(text) {
+            const snippets = [];
+            
+            // 匹配 "人名：内容" 或 "人名: 内容"
+            const pattern = /\n?\s*([\u4e00-\u9fa5]{1,6}|[A-Za-z\s]+)\s*[：:]\s*([^\n]*(?:\n(?![\u4e00-\u9fa5]{1,6}|[A-Za-z\s]+\s*[：:])[^\n]*)*)/g;
+            
+            let match;
+            while ((match = pattern.exec(text)) !== null) {
+                const speaker = match[1].trim();
+                const content = match[2].trim();
+                
+                if (content.length < 10) continue;
+                
+                // 计算分数
+                let score = 0;
+                const emotionWords = ['震惊', '愤怒', '难过', '笑死', '离谱', '不可思议', 
+                                     '崩溃', '感动', '心疼', '无语', '绝了', '天呐', '离谱'];
+                const storyMarkers = ['后来', '结果', '没想到', '突然', '原来', '其实',
+                                     '然后', '最后', '最终', '才发现', '才知道', '竟然'];
+                
+                emotionWords.forEach(w => { if (content.includes(w)) score += 2; });
+                storyMarkers.forEach(w => { if (content.includes(w)) score += 1; });
+                if (content.includes('?') || content.includes('？')) score += 1;
+                if (content.length > 50 && content.length < 300) score += 1;
+                
+                snippets.push({ speaker, content: content.slice(0, 400), score });
+            }
+            
+            return snippets.sort((a, b) => b.score - a.score).slice(0, 8);
+        }
+        
+        function extractTopics(text) {
+            const words = text.match(/[\u4e00-\u9fa5]{2,4}/g) || [];
+            const freq = {};
+            const stopWords = new Set(['我们', '这个', '那个', '什么', '就是', '觉得', '知道',
+                                      '没有', '可以', '但是', '因为', '所以', '然后', '现在',
+                                      '今天', '一个', '这样', '那样', '他们', '你们', '自己',
+                                      '还是', '或者', '如果', '可能', '应该', '时候']);
+            
+            words.forEach(w => {
+                if (!stopWords.has(w) && w.length >= 2) {
+                    freq[w] = (freq[w] || 0) + 1;
+                }
+            });
+            
+            return Object.entries(freq)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8)
+                .map(x => x[0]);
+        }
+        
+        function buildPrompt(speakers, topics, snippets, type) {
+            const snippetsText = snippets.map(s => 
+                `【${s.speaker}】${s.content.slice(0, 150)}...`
+            ).join('\n\n');
+            
+            const styleGuide = type === 'trio' 
+                ? `风格要求（三人节目）：
+- 开头：用悬疑感/冲击感强的场景切入，制造"这怎么可能"的效果
+- 中间：故事梗概，突出转折和人性冲突，像悬疑剧预告片
+- 爆点：提炼最震撼的细节，挑战认知底线
+- 结尾：抛出一个引发共鸣的互动问题
+- 语气：犀利、带节奏感、有情绪张力`
+                : `风格要求（双人节目）：
+- 开头：从具体生活细节切入，越小越好
+- 中间：展现两人的分歧/冲突，层层深入
+- 升华：从具体事件聊到关系本质、人生态度
+- 结尾：用对比式互动引导听众站队
+- 语气：细腻、有温度、带思考感`;
+            
+            return `你是一个资深播客公众号文案写手。请根据以下节目精华片段，撰写一篇吸引听众的公众号推送文案。
+
+【节目信息】
+参与人：${speakers.join('、')}
+话题关键词：${topics.slice(0, 5).join('、')}
+节目类型：${type === 'trio' ? '三人闲谈' : '双人对话'}
+
+【精华片段】
+${snippetsText}
+
+${styleGuide}
+
+【输出格式】
+1. 标题（10-15字，有冲击力）
+2. 导语（1-2段，抓人眼球的开场）
+3. 正文（故事梗概 + 亮点提炼，分段清晰）
+4. 互动环节（引导评论的问题）
+
+请直接输出文案内容，不要加任何解释说明。`;
+        }
+        
+        async function callAI(prompt) {
+            // 使用 OpenRouter API（免费额度足够用）
+            const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer sk-or-v1-2c3f5a1b8d9e4f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2',
+                    'HTTP-Referer': window.location.href,
+                    'X-Title': '播客文案生成器'
+                },
+                body: JSON.stringify({
+                    model: 'deepseek/deepseek-chat:free',
+                    messages: [{ role: 'user', content: prompt }],
+                    temperature: 0.8,
+                    max_tokens: 2000
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error('AI服务暂时不可用，请稍后重试');
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+    </script>
+</body>
+</html>
